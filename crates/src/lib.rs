@@ -29,7 +29,7 @@
 //!
 
 use std::collections::HashMap;
-use std::ffi::{c_char, c_ulonglong, c_void};
+use std::ffi::{c_char, c_ulong, c_ulonglong, c_void, CString};
 use std::str::FromStr;
 
 use anyhow::Result;
@@ -49,10 +49,23 @@ pub struct ProofResult {
 const PROVER_OK: i32 = 0;
 const PROVER_ERROR_SHORT_BUFFER: i32 = 2;
 
+const VERIFIER_VALID_PROOF: i32 = 0;
+const VERIFIER_INVALID_PROOF: i32 = 1;
+
+/// Size of the buffers rapidsnark writes its error messages to.
+const ERROR_MSG_SIZE: usize = 256;
+
 extern "C" {
     pub fn groth16_public_size_for_zkey_buf(
         zkey_buffer: *const c_void,
         zkey_size: c_ulonglong,
+        public_size: *mut c_ulonglong,
+        error_msg: *mut c_char,
+        error_msg_maxsize: c_ulonglong,
+    ) -> i32;
+
+    pub fn groth16_public_size_for_zkey_file(
+        zkey_file_path: *const c_char,
         public_size: *mut c_ulonglong,
         error_msg: *mut c_char,
         error_msg_maxsize: c_ulonglong,
@@ -180,118 +193,43 @@ fn output_string(name: &str, buffer: &[u8], size: c_ulonglong) -> Result<String>
         .map_err(|err| anyhow::anyhow!("{name} output is not valid UTF-8: {err}"))
 }
 
-/// Wrapper for `groth16_prover_zkey_file`
-pub fn groth16_prover_zkey_file_wrapper(
-    zkey_path: &str,
-    wtns_buffer: Vec<u8>,
-) -> Result<ProofResult> {
-    let formatted_zkey_path = std::ffi::CString::new(zkey_path).unwrap();
-    let wtns_size = wtns_buffer.len() as u64;
-
-    let mut proof_buffer = vec![0u8; 4 * 1024 * 1024]; // Adjust size as needed
-    let mut proof_size: u64 = 4 * 1024 * 1024;
-    let proof_ptr = proof_buffer.as_mut_ptr() as *mut std::ffi::c_char;
-
-    let mut public_buffer = vec![0u8; 4 * 1024 * 1024]; // Adjust size as needed
-    let mut public_size: u64 = 4 * 1024 * 1024;
-    let public_ptr = public_buffer.as_mut_ptr() as *mut std::ffi::c_char;
-
-    let mut error_msg = vec![0u8; 256]; // Error message buffer
-    let error_msg_ptr = error_msg.as_mut_ptr() as *mut std::ffi::c_char;
-
-    unsafe {
-        let result = groth16_prover_zkey_file(
-            formatted_zkey_path.as_ptr() as *const std::ffi::c_char,
-            wtns_buffer.as_ptr() as *const std::os::raw::c_void, // Witness buffer
-            wtns_size,
-            proof_ptr,
-            &mut proof_size,
-            public_ptr,
-            &mut public_size,
-            error_msg_ptr,
-            error_msg.len() as u64,
-        );
-        if result != 0 {
-            let error_string = std::ffi::CStr::from_ptr(error_msg_ptr)
-                .to_string_lossy()
-                .into_owned();
-            return Err(anyhow::anyhow!("Proof generation failed: {}", error_string));
-        }
-        // Convert both strings
-        let proof = std::ffi::CStr::from_ptr(proof_ptr)
-            .to_string_lossy()
-            .into_owned();
-        let public_signals = std::ffi::CStr::from_ptr(public_ptr)
-            .to_string_lossy()
-            .into_owned();
-        Ok(ProofResult {
-            proof,
-            public_signals,
-        })
-    }
+fn c_string(name: &str, value: &str) -> Result<CString> {
+    CString::new(value).map_err(|_| anyhow::anyhow!("{name} contains a NUL byte"))
 }
 
-/// Wrapper for `groth16_prover`, which proves from an in-memory zkey buffer.
-pub fn groth16_prover_zkey_buffer_wrapper(
-    zkey_buffer: &[u8],
-    wtns_buffer: &[u8],
-) -> Result<ProofResult> {
-    let zkey_size = zkey_buffer.len() as c_ulonglong;
-    let wtns_size = wtns_buffer.len() as c_ulonglong;
-
-    let mut error_msg = vec![0u8; 256];
-    let error_msg_ptr = error_msg.as_mut_ptr() as *mut c_char;
-
-    let mut proof_size: c_ulonglong = 0;
+/// Asks rapidsnark, through `query`, how large the public signals buffer must be.
+fn public_size_with(query: impl FnOnce(&mut c_ulonglong, &mut [u8]) -> i32) -> Result<c_ulonglong> {
     let mut public_size: c_ulonglong = 0;
-
-    unsafe {
-        groth16_proof_size(&mut proof_size);
-
-        let result = groth16_public_size_for_zkey_buf(
-            zkey_buffer.as_ptr() as *const c_void,
-            zkey_size,
-            &mut public_size,
-            error_msg_ptr,
-            error_msg.len() as c_ulonglong,
-        );
-        if result != PROVER_OK {
-            return Err(anyhow::anyhow!(
-                "Public signal buffer size calculation failed: {}",
-                error_message(&error_msg)
-            ));
-        }
+    let mut error_msg = vec![0u8; ERROR_MSG_SIZE];
+    if query(&mut public_size, &mut error_msg) != PROVER_OK {
+        return Err(anyhow::anyhow!(
+            "Public signal buffer size calculation failed: {}",
+            error_message(&error_msg)
+        ));
     }
+    Ok(public_size)
+}
+
+/// Runs a rapidsnark prover through `prove`, with buffers sized for a proof and
+/// for `public_size` bytes of public signals. If rapidsnark reports that they are
+/// too small, grows them to the sizes it asks for and runs it once more.
+///
+/// `prove` gets the proof buffer and its size, the public signals buffer and its
+/// size, and the error message buffer, and returns rapidsnark's status code.
+fn prove_with<F>(public_size: c_ulonglong, mut prove: F) -> Result<ProofResult>
+where
+    F: FnMut(&mut [u8], &mut c_ulonglong, &mut [u8], &mut c_ulonglong, &mut [u8]) -> i32,
+{
+    let mut proof_size: c_ulonglong = 0;
+    unsafe { groth16_proof_size(&mut proof_size) };
 
     let mut proof_buffer = vec![0u8; buffer_len_with_null(proof_size, "proof")?];
     let mut public_buffer = vec![0u8; buffer_len_with_null(public_size, "public signals")?];
+    let mut error_msg = vec![0u8; ERROR_MSG_SIZE];
 
     let mut proof_output_size = proof_buffer.len() as c_ulonglong;
     let mut public_output_size = public_buffer.len() as c_ulonglong;
-
-    let prove_once = |proof_buffer: &mut [u8],
-                      proof_output_size: &mut c_ulonglong,
-                      public_buffer: &mut [u8],
-                      public_output_size: &mut c_ulonglong,
-                      error_msg: &mut [u8]| {
-        error_msg.fill(0);
-        unsafe {
-            groth16_prover(
-                zkey_buffer.as_ptr() as *const c_void,
-                zkey_size,
-                wtns_buffer.as_ptr() as *const c_void,
-                wtns_size,
-                proof_buffer.as_mut_ptr() as *mut c_char,
-                proof_output_size,
-                public_buffer.as_mut_ptr() as *mut c_char,
-                public_output_size,
-                error_msg.as_mut_ptr() as *mut c_char,
-                error_msg.len() as c_ulonglong,
-            )
-        }
-    };
-
-    let mut result = prove_once(
+    let mut result = prove(
         &mut proof_buffer,
         &mut proof_output_size,
         &mut public_buffer,
@@ -307,8 +245,9 @@ pub fn groth16_prover_zkey_buffer_wrapper(
         );
         proof_output_size = proof_buffer.len() as c_ulonglong;
         public_output_size = public_buffer.len() as c_ulonglong;
+        error_msg.fill(0);
 
-        result = prove_once(
+        result = prove(
             &mut proof_buffer,
             &mut proof_output_size,
             &mut public_buffer,
@@ -330,32 +269,108 @@ pub fn groth16_prover_zkey_buffer_wrapper(
     })
 }
 
-/// Wrapper for `groth16_verify`
-pub fn groth16_verify_wrapper(proof: &str, inputs: &str, verification_key: &str) -> Result<bool> {
-    let proof_cstr = std::ffi::CString::new(proof).unwrap();
-    let inputs_cstr = std::ffi::CString::new(inputs).unwrap();
-    let verification_key_cstr = std::ffi::CString::new(verification_key).unwrap();
+/// Wrapper for `groth16_prover_zkey_file`, which proves from a zkey file.
+pub fn groth16_prover_zkey_file_wrapper(
+    zkey_path: &str,
+    wtns_buffer: Vec<u8>,
+) -> Result<ProofResult> {
+    let zkey_path = c_string("zkey path", zkey_path)?;
+    let wtns = wtns_buffer.as_ptr() as *const c_void;
+    let wtns_size = wtns_buffer.len() as c_ulonglong;
 
-    let mut error_msg = vec![0u8; 256]; // Error message buffer
-    let error_msg_ptr = error_msg.as_mut_ptr() as *mut std::ffi::c_char;
-    unsafe {
-        let result = groth16_verify(
-            proof_cstr.as_ptr() as *const std::ffi::c_char,
-            inputs_cstr.as_ptr() as *const std::ffi::c_char,
-            verification_key_cstr.as_ptr() as *const std::ffi::c_char,
-            error_msg_ptr,
-            error_msg.len() as std::ffi::c_ulong,
-        );
-        if result == 2 {
-            let error_string = std::ffi::CStr::from_ptr(error_msg_ptr)
-                .to_string_lossy()
-                .into_owned();
-            return Err(anyhow::anyhow!(
-                "Proof verification failed: {}",
-                error_string
-            ));
-        }
-        Ok(result == 0)
+    let public_size = public_size_with(|size, error| unsafe {
+        groth16_public_size_for_zkey_file(
+            zkey_path.as_ptr(),
+            size,
+            error.as_mut_ptr() as *mut c_char,
+            error.len() as c_ulonglong,
+        )
+    })?;
+
+    prove_with(
+        public_size,
+        |proof, proof_len, public, public_len, error| unsafe {
+            groth16_prover_zkey_file(
+                zkey_path.as_ptr(),
+                wtns,
+                wtns_size,
+                proof.as_mut_ptr() as *mut c_char,
+                proof_len,
+                public.as_mut_ptr() as *mut c_char,
+                public_len,
+                error.as_mut_ptr() as *mut c_char,
+                error.len() as c_ulonglong,
+            )
+        },
+    )
+}
+
+/// Wrapper for `groth16_prover`, which proves from an in-memory zkey buffer.
+pub fn groth16_prover_zkey_buffer_wrapper(
+    zkey_buffer: &[u8],
+    wtns_buffer: &[u8],
+) -> Result<ProofResult> {
+    let zkey = zkey_buffer.as_ptr() as *const c_void;
+    let zkey_size = zkey_buffer.len() as c_ulonglong;
+    let wtns = wtns_buffer.as_ptr() as *const c_void;
+    let wtns_size = wtns_buffer.len() as c_ulonglong;
+
+    let public_size = public_size_with(|size, error| unsafe {
+        groth16_public_size_for_zkey_buf(
+            zkey,
+            zkey_size,
+            size,
+            error.as_mut_ptr() as *mut c_char,
+            error.len() as c_ulonglong,
+        )
+    })?;
+
+    prove_with(
+        public_size,
+        |proof, proof_len, public, public_len, error| unsafe {
+            groth16_prover(
+                zkey,
+                zkey_size,
+                wtns,
+                wtns_size,
+                proof.as_mut_ptr() as *mut c_char,
+                proof_len,
+                public.as_mut_ptr() as *mut c_char,
+                public_len,
+                error.as_mut_ptr() as *mut c_char,
+                error.len() as c_ulonglong,
+            )
+        },
+    )
+}
+
+/// Wrapper for `groth16_verify`.
+///
+/// Returns `Ok(true)` for a valid proof and `Ok(false)` for an invalid one, and an
+/// error if rapidsnark can't check the proof, for instance because an input is
+/// not valid JSON.
+pub fn groth16_verify_wrapper(proof: &str, inputs: &str, verification_key: &str) -> Result<bool> {
+    let proof = c_string("proof", proof)?;
+    let inputs = c_string("inputs", inputs)?;
+    let verification_key = c_string("verification key", verification_key)?;
+
+    let mut error_msg = vec![0u8; ERROR_MSG_SIZE];
+    let result = unsafe {
+        groth16_verify(
+            proof.as_ptr(),
+            inputs.as_ptr(),
+            verification_key.as_ptr(),
+            error_msg.as_mut_ptr() as *mut c_char,
+            error_msg.len() as c_ulong,
+        )
+    };
+    match result {
+        VERIFIER_VALID_PROOF => Ok(true),
+        VERIFIER_INVALID_PROOF => Ok(false),
+        _ => Err(anyhow::anyhow!(
+            "Proof verification failed: {}",
+            error_message(&error_msg)
+        )),
     }
 }
 
@@ -367,6 +382,13 @@ mod tests {
     fn error_message_stops_at_nul() {
         assert_eq!(error_message(b"bad zkey\0garbage"), "bad zkey");
         assert_eq!(error_message(b"no terminator"), "no terminator");
+    }
+
+    #[test]
+    fn c_string_rejects_nul() {
+        assert_eq!(c_string("proof", "{}").unwrap().as_bytes(), b"{}");
+        let error = c_string("proof", "{\0}").unwrap_err().to_string();
+        assert_eq!(error, "proof contains a NUL byte");
     }
 
     #[test]
