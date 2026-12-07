@@ -123,6 +123,97 @@ mod tests {
     }
 
     #[test]
+    fn test_prove_rapidsnark_zkey_file_rejects_invalid_input() -> Result<()> {
+        // A valid witness, but for a different circuit.
+        let keccak_wtns = std::fs::read("./test-vectors/keccak256_256_test.wtns")?;
+
+        let cases = [
+            (
+                "NUL in path",
+                "./test-vectors/multiplier2_final.zkey\0",
+                "zkey path contains a NUL byte",
+            ),
+            (
+                "missing zkey",
+                "./test-vectors/missing.zkey",
+                "Public signal buffer size calculation failed",
+            ),
+            (
+                "mismatched witness",
+                "./test-vectors/multiplier2_final.zkey",
+                "Invalid witness length",
+            ),
+        ];
+        for (name, zkey_path, expected) in cases {
+            let error =
+                rust_rapidsnark::groth16_prover_zkey_file_wrapper(zkey_path, keccak_wtns.clone())
+                    .expect_err(name)
+                    .to_string();
+            assert!(
+                error.contains(expected),
+                "{name}: unexpected error: {error}"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_verify_rapidsnark_rejects_invalid_input() -> Result<()> {
+        let mut inputs = HashMap::new();
+        inputs.insert("a".to_string(), vec!["3".to_string()]);
+        inputs.insert("b".to_string(), vec!["11".to_string()]);
+        let wtns_buffer = compute_witness(inputs, multiplier2_witness)?;
+        let proof_result = rust_rapidsnark::groth16_prover_zkey_file_wrapper(
+            "./test-vectors/multiplier2_final.zkey",
+            wtns_buffer,
+        )?;
+        let proof = proof_result.proof.as_str();
+        let public = proof_result.public_signals.as_str();
+        let vkey = std::fs::read_to_string("./test-vectors/multiplier2.vkey.json")?;
+
+        assert!(rust_rapidsnark::groth16_verify_wrapper(
+            proof, public, &vkey
+        )?);
+        // A proof checked against other public signals is invalid, not an error.
+        let other_public = public.replacen("\"33\"", "\"34\"", 1);
+        assert_ne!(other_public, public);
+        assert!(!rust_rapidsnark::groth16_verify_wrapper(
+            proof,
+            &other_public,
+            &vkey
+        )?);
+
+        let with_nul = format!("{proof}\0");
+        let cases = [
+            (
+                "NUL in proof",
+                with_nul.as_str(),
+                public,
+                "proof contains a NUL byte",
+            ),
+            ("malformed proof", "{", public, "invalid proof data"),
+            ("empty proof", "", public, "invalid proof data"),
+            ("malformed inputs", proof, "[", "invalid inputs data"),
+            (
+                "too few inputs",
+                proof,
+                r#"["33"]"#,
+                "len(inputs)+1 != len(vk.IC)",
+            ),
+        ];
+        for (name, proof, public, expected) in cases {
+            let error = rust_rapidsnark::groth16_verify_wrapper(proof, public, &vkey)
+                .expect_err(name)
+                .to_string();
+            assert!(
+                error.contains(expected),
+                "{name}: unexpected error: {error}"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
     fn test_prove_rapidsnark_zkey_buffer() -> Result<()> {
         let zkey_path = "./test-vectors/multiplier2_final.zkey";
         let zkey_buffer = std::fs::read(zkey_path)?;
