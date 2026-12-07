@@ -158,8 +158,11 @@ verify_checksum() {
 
     if command -v shasum > /dev/null 2>&1; then
         actual=$(shasum -a 256 "$archive" | cut -d' ' -f1)
-    else
+    elif command -v sha256sum > /dev/null 2>&1; then
         actual=$(sha256sum "$archive" | cut -d' ' -f1)
+    else
+        echo "Cannot verify $archive: neither shasum nor sha256sum is installed."
+        return 1
     fi
 
     if [ "$actual" != "$expected" ]; then
@@ -205,9 +208,10 @@ report_missing_arch() {
 }
 
 # Every library, so an interrupted build cannot look finished, and from the same
-# asset, since static and shared builds use different archives.
+# asset and checksum, since static and shared builds use different archives, and
+# a release asset can be replaced, and its pin updated, under the same name.
 unpacked=yes
-if [ "$(cat "$LIB_DIR/.asset" 2> /dev/null)" != "$ASSET" ]; then
+if [ "$(cat "$LIB_DIR/.asset" 2> /dev/null)" != "$ASSET $SHA256" ]; then
     unpacked=no
 fi
 for lib in $REQUIRED_LIBS $SHARED_LIB; do
@@ -260,6 +264,6 @@ for lib in $REQUIRED_LIBS $SHARED_LIB; do
 done
 
 rm -rf "$EXTRACT_DIR" "$ARCHIVE"
-echo "$ASSET" > "$LIB_DIR/.asset"
+echo "$ASSET $SHA256" > "$LIB_DIR/.asset"
 
 echo "rapidsnark libraries for $TARGET ready in $LIB_DIR"
