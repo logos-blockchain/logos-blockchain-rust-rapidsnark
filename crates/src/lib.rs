@@ -1,7 +1,10 @@
 //! Rust bindings for rapidsnark proving.
 //!
-//! The static libraries are downloaded at build time from the upstream
-//! [iden3/rapidsnark] GitHub release. Prebuilt libraries cover:
+//! The libraries are downloaded at build time from a pinned GitHub release, and
+//! checked against a pinned SHA-256 checksum. `static-rapidsnark` builds for
+//! Linux, macOS and Windows use the [Logos rapidsnark fork]'s release, and all
+//! other builds use the upstream [iden3/rapidsnark] release. Prebuilt libraries
+//! cover:
 //! - aarch64-apple-ios
 //! - aarch64-apple-ios-sim
 //! - aarch64-apple-darwin
@@ -26,6 +29,7 @@
 //!   rather than from GitHub.
 //!
 //! [iden3/rapidsnark]: https://github.com/iden3/rapidsnark
+//! [Logos rapidsnark fork]: https://github.com/logos-blockchain/logos-blockchain-rapidsnark
 //!
 
 use std::collections::HashMap;

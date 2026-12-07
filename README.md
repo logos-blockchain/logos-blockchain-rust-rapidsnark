@@ -86,9 +86,13 @@ let valid = rust_rapidsnark::groth16_verify_wrapper(
 
 ## Supported platforms
 
-The static libraries are downloaded at build time from the upstream
-[iden3/rapidsnark](https://github.com/iden3/rapidsnark) release, which publishes
-prebuilt libraries for:
+The libraries are downloaded at build time from a pinned release, and checked
+against a pinned SHA-256 checksum. `static-rapidsnark` builds for Linux, macOS
+and Windows use the
+[Logos rapidsnark fork](https://github.com/logos-blockchain/logos-blockchain-rapidsnark)'s
+release, and all other builds use the upstream
+[iden3/rapidsnark](https://github.com/iden3/rapidsnark) release. Prebuilt
+libraries cover:
 
 ### Linux
 
