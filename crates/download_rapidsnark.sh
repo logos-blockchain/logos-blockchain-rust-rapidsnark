@@ -21,7 +21,7 @@ fi
 RAPIDSNARK_VERSION=v0.0.8
 # The Logos rapidsnark fork's release of the iden3 version above, used for static desktop builds.
 # When upstream changes RAPIDSNARK_VERSION, release the fork for that version first, then update this.
-LOGOS_RAPIDSNARK_SUFFIX=logos.1-rc.4
+LOGOS_RAPIDSNARK_SUFFIX=logos.1-rc.5
 LOGOS_RAPIDSNARK_VERSION=$RAPIDSNARK_VERSION-$LOGOS_RAPIDSNARK_SUFFIX
 if ! echo "$LOGOS_RAPIDSNARK_VERSION" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+-logos\.[0-9]+(-rc\.[0-9]+)?'; then
     echo "Malformed LOGOS_RAPIDSNARK_VERSION: $LOGOS_RAPIDSNARK_VERSION"
@@ -144,11 +144,11 @@ esac
 # The Logos fork's archives.
 if [ "$SOURCE" = logos ]; then
     case "$SLUG" in
-        linux-arm64) SHA256=f093b0ca6121b8c8af56b39e78045be6526b8990bdb4e73bc3ca0b758909940d ;;
-        linux-x86_64) SHA256=6193ff030f0810478c0b165a07a1e1d5857fc3ec7d6f98f0f97d6280047c0e91 ;;
-        macOS-arm64) SHA256=0c6e8cef95e55c1c952a82bb412650c3cad6a696b5e3a4f5041a486887d41108 ;;
-        macOS-x86_64) SHA256=4ad188b832773f2a24656c6b284789747e723548ae8525db1f7f20e976077374 ;;
-        windows-x86_64) SHA256=9cc8a0b3c7e5394f1c4204f69cccbc58806346e4d7c5cda176963fbc0718c776 ;;
+        linux-arm64) SHA256=a4118b41e6cbcbd6c09bcd22980f7dc36b40bcb1deec3d40cdf937e17ca562ea ;;
+        linux-x86_64) SHA256=79c14510887b7da0a52393264a9e6fec0fadd320d4c24a4be5840c7bd5289783 ;;
+        macOS-arm64) SHA256=76ca41dbd6c4231cfee5dcaea81fa24aa5d95c5e43142b9f2a1379495ecdfc6d ;;
+        macOS-x86_64) SHA256=a5562f3e9902abdd9f2e8e3e8889380e16ccdfc6735d019d5ec9055b2a0cac0b ;;
+        windows-x86_64) SHA256=223a85368ac7e715a454eed59a8930e538f3981a5197a65f0bf5cd4ff63326b1 ;;
     esac
 fi
 

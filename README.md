@@ -8,7 +8,7 @@
 >     It contains its own `Fr_*`, `Fq_*` and GMP symbols, so they can't collide with other native ZK libraries.
 >     The `static-rapidsnark` feature links the static libraries instead. iOS and Android are always static.
 > -   **Static libraries from the [Logos rapidsnark fork](https://github.com/logos-blockchain/logos-blockchain-rapidsnark).**
->     With `static-rapidsnark`, Linux and macOS use the fork's PIC libraries.
+>     With `static-rapidsnark`, Linux, macOS and Windows use the fork's libraries.
 > -   **Windows support.** `x86_64-pc-windows-gnu`, with `static-rapidsnark`.
 > -   **Buffer prover.** `groth16_prover_zkey_buffer_wrapper` takes the zkey from memory, not from a file.
 > -   **Pinned Rust toolchain.** [`rust-toolchain.toml`](./rust-toolchain.toml) sets the Rust version to match the
