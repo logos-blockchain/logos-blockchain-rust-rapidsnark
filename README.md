@@ -14,10 +14,11 @@
 > -   **Pinned Rust toolchain.** [`rust-toolchain.toml`](./rust-toolchain.toml) sets the Rust version to match the
 >     Logos Blockchain node, not the one upstream uses.
 >
-> This fork is not published to crates.io. Depend on it as a git dependency pinned by tag:
+> This fork is not published to crates.io. Depend on it as a git dependency pinned to the commit of a
+> [tag](https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark/tags):
 >
 > ```toml
-> rust-rapidsnark = { git = "https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark.git", tag = "v0.1.4-logos.1" }
+> rust-rapidsnark = { git = "https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark.git", rev = "<commit>" } # v<x.y.z>-logos.<n>
 > ```
 >
 > See [CONTRIBUTING.md](./CONTRIBUTING.md) for how this fork is maintained.
