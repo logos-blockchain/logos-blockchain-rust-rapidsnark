@@ -52,13 +52,20 @@ For details, see its `README.md` and `CONTRIBUTING.md` on the `logos/<RAPIDSNARK
 `crates/download_rapidsnark.sh` pins the version in two lines:
 
 ```sh
-RAPIDSNARK_VERSION=v0.0.8             # The iden3 version.
-LOGOS_RAPIDSNARK_SUFFIX=logos.1-rc.3  # The Logos fork's release of it.
+RAPIDSNARK_VERSION=v<x.y.z>                 # The iden3 version.
+LOGOS_RAPIDSNARK_SUFFIX=logos.<n>[-rc.<n>]  # The Logos fork's release of it.
 ```
 
-Together they are the fork's tag, `v0.0.8-logos.1-rc.3`.
+Together they are the fork's tag, `v<x.y.z>-logos.<n>[-rc.<n>]`.
 
-To update, set `LOGOS_RAPIDSNARK_SUFFIX` and the `logos-*` hashes in the script.
+To update to a new release of the fork:
+
+1. Set `LOGOS_RAPIDSNARK_SUFFIX` in the script.
+2. Replace the hashes under `# The Logos fork's archives.` in the script.
+   The comment above the hashes has the command that lists them.
+3. Check that `logos-nix` in `flake.lock` has the same `rev` as in the fork's `flake.lock` at that tag.
+   The Windows libraries must be linked with the MinGW that built them.
+
 If an upstream sync changes `RAPIDSNARK_VERSION`, the fork needs a release for that version first.
 
 ## Releasing
