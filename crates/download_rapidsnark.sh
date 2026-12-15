@@ -8,9 +8,11 @@ if [ -z "$OUT_DIR" ]; then
     echo "OUT_DIR not specified"
     exit 1
 fi
+SCRIPT_PATH=$0
 # Use Unix-style paths on Windows to avoid path issues.
 if command -v cygpath > /dev/null 2>&1; then
     OUT_DIR=$(cygpath -u "$OUT_DIR")
+    SCRIPT_PATH=$(cygpath -u "$SCRIPT_PATH")
 fi
 # TARGET is specified by the rust build environment
 if [ -z "$TARGET" ]; then
@@ -139,9 +141,14 @@ case "$SLUG" in
     linux-x86_64) SHA256=2ec59e3aa5ff498e862d60b3b7abdcd094ea484271750ec1ea14fb7c1305e423 ;;
 esac
 
-# The Logos fork's archives are pinned in SHA256SUMS, which build.rs copies to OUT_DIR.
+# The Logos fork's archives are pinned in SHA256SUMS, next to this script.
 if [ "$SOURCE" = logos ]; then
-    SHA256=$(awk -v asset="$ASSET" '$2 == asset { print $1 }' "$OUT_DIR/SHA256SUMS")
+    SHA256SUMS_FILE=$(dirname "$SCRIPT_PATH")/SHA256SUMS
+    if [ ! -f "$SHA256SUMS_FILE" ]; then
+        echo "SHA256SUMS not found at $SHA256SUMS_FILE"
+        exit 1
+    fi
+    SHA256=$(awk -v asset="$ASSET" '$2 == asset { print $1 }' "$SHA256SUMS_FILE")
     if [ -z "$SHA256" ]; then
         echo "SHA256SUMS has no hash for $ASSET"
         exit 1
