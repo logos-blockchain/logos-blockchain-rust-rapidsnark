@@ -128,8 +128,6 @@ BASE_URL=${RAPIDSNARK_DOWNLOAD_BASE_URL:-$ASSET_BASE_URL}
 # Pinned per version, so update them on every bump. Regenerate with:
 #   gh api repos/iden3/rapidsnark/releases/tags/$RAPIDSNARK_VERSION \
 #     --jq '.assets[] | "\(.name) \(.digest)"'
-#   gh api repos/logos-blockchain/logos-blockchain-rapidsnark/releases/tags/$LOGOS_RAPIDSNARK_VERSION \
-#     --jq '.assets[] | "\(.name) \(.digest)"'
 case "$SLUG" in
     iOS) SHA256=2015bb8825f37356f70aa1a3a7fd66e08bb1205a174d3793bfdf388a9e7e6cfd ;;
     iOS-Simulator) SHA256=6455825c56b03a9001a99aae303541f7565e4587b023223a5e4b148edf203cfa ;;
@@ -141,15 +139,13 @@ case "$SLUG" in
     linux-x86_64) SHA256=2ec59e3aa5ff498e862d60b3b7abdcd094ea484271750ec1ea14fb7c1305e423 ;;
 esac
 
-# The Logos fork's archives.
+# The Logos fork's archives are pinned in SHA256SUMS, which build.rs copies to OUT_DIR.
 if [ "$SOURCE" = logos ]; then
-    case "$SLUG" in
-        linux-arm64) SHA256=a4118b41e6cbcbd6c09bcd22980f7dc36b40bcb1deec3d40cdf937e17ca562ea ;;
-        linux-x86_64) SHA256=79c14510887b7da0a52393264a9e6fec0fadd320d4c24a4be5840c7bd5289783 ;;
-        macOS-arm64) SHA256=76ca41dbd6c4231cfee5dcaea81fa24aa5d95c5e43142b9f2a1379495ecdfc6d ;;
-        macOS-x86_64) SHA256=a5562f3e9902abdd9f2e8e3e8889380e16ccdfc6735d019d5ec9055b2a0cac0b ;;
-        windows-x86_64) SHA256=223a85368ac7e715a454eed59a8930e538f3981a5197a65f0bf5cd4ff63326b1 ;;
-    esac
+    SHA256=$(awk -v asset="$ASSET" '$2 == asset { print $1 }' "$OUT_DIR/SHA256SUMS")
+    if [ -z "$SHA256" ]; then
+        echo "SHA256SUMS has no hash for $ASSET"
+        exit 1
+    fi
 fi
 
 verify_checksum() {

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const RAPIDSNARK_DOWNLOAD_SCRIPT: &str = include_str!("./download_rapidsnark.sh");
+const LOGOS_RAPIDSNARK_SHA256SUMS: &str = include_str!("./SHA256SUMS");
 
 const LIB_DIR_ENV: &str = "RAPIDSNARK_LIB_DIR";
 const BASE_URL_ENV: &str = "RAPIDSNARK_DOWNLOAD_BASE_URL";
@@ -88,6 +89,11 @@ fn download_prebuilt(out_dir: &str, target: &str) -> PathBuf {
 
     let script_path = Path::new(out_dir).join("download_rapidsnark.sh");
     fs::write(&script_path, RAPIDSNARK_DOWNLOAD_SCRIPT).expect("Failed to write build script");
+    fs::write(
+        Path::new(out_dir).join("SHA256SUMS"),
+        LOGOS_RAPIDSNARK_SHA256SUMS,
+    )
+    .expect("Failed to write SHA256SUMS");
 
     let status = Command::new("sh")
         .arg(&script_path)

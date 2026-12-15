@@ -58,13 +58,18 @@ LOGOS_RAPIDSNARK_SUFFIX=logos.<n>[-rc.<n>]  # The Logos fork's release of it.
 
 Together they are the fork's tag, `v<x.y.z>-logos.<n>[-rc.<n>]`.
 
-To update to a new release of the fork:
+To pin another release of the fork, run (requires `gh` and `jq`):
 
-1. Set `LOGOS_RAPIDSNARK_SUFFIX` in the script.
-2. Replace the hashes under `# The Logos fork's archives.` in the script.
-   The comment above the hashes has the command that lists them.
-3. Check that `logos-nix` in `flake.lock` has the same `rev` as in the fork's `flake.lock` at that tag.
+```bash
+scripts/update_rapidsnark.sh <tag>
+```
+
+Or do it manually:
+
+1. Check that `logos-nix` has the same `rev` in `flake.lock` and in the release's `flake.lock`.
    The Windows libraries must be linked with the MinGW that built them.
+2. Set `LOGOS_RAPIDSNARK_SUFFIX` in `crates/download_rapidsnark.sh`.
+3. Replace the archive names and hashes in `crates/SHA256SUMS` with the release's.
 
 If an upstream sync changes `RAPIDSNARK_VERSION`, the fork needs a release for that version first.
 
