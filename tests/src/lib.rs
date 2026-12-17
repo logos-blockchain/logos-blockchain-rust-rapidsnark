@@ -158,6 +158,37 @@ mod tests {
     }
 
     #[test]
+    fn test_prove_rapidsnark_rejects_oversized_public_count() -> Result<()> {
+        // Where this zkey's header stores its number of public signals.
+        const N_PUBLIC: std::ops::Range<usize> = 116..120;
+
+        let mut zkey = std::fs::read("./test-vectors/multiplier2_final.zkey")?;
+        assert_eq!(zkey[N_PUBLIC], [2, 0, 0, 0]);
+        zkey[N_PUBLIC].fill(0xff);
+
+        let zkey_path =
+            std::env::temp_dir().join(format!("oversized_public_{}.zkey", std::process::id()));
+        std::fs::write(&zkey_path, &zkey)?;
+        let wtns = std::fs::read("./test-vectors/keccak256_256_test.wtns")?;
+
+        let file_result = rust_rapidsnark::groth16_prover_zkey_file_wrapper(
+            zkey_path.to_str().unwrap(),
+            wtns.clone(),
+        );
+        std::fs::remove_file(&zkey_path)?;
+        let buffer_result = rust_rapidsnark::groth16_prover_zkey_buffer_wrapper(&zkey, &wtns);
+
+        for (name, result) in [("file", file_result), ("buffer", buffer_result)] {
+            let error = result.expect_err(name).to_string();
+            assert!(
+                error.contains("Invalid zkey: its public signals need 352187318194 bytes"),
+                "{name}: unexpected error: {error}"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
     fn test_verify_rapidsnark_rejects_invalid_input() -> Result<()> {
         let mut inputs = HashMap::new();
         inputs.insert("a".to_string(), vec!["3".to_string()]);
