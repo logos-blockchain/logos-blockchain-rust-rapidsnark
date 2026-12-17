@@ -5,9 +5,9 @@ wrapper around [rapidsnark](https://github.com/iden3/rapidsnark) that Logos Bloc
 
 ## Supported Versions
 
-This fork isn't published to crates.io. It is used as a git dependency pinned by tag.
-Please see the [tags](https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark/tags).
-We recommend using the most recent one.
+This fork isn't published to crates.io. Use it as a git dependency pinned to a [tag](https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark/tags).
+Always pin the tag's commit hash, not the tag name, to avoid tag hijacking.
+We recommend using the most recent tag.
 
 ## Which Builds Get rapidsnark Fixes
 
