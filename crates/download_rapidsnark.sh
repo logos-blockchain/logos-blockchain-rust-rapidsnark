@@ -23,7 +23,7 @@ fi
 RAPIDSNARK_VERSION=v0.0.8
 # The Logos rapidsnark fork's release of the iden3 version above, used for static desktop builds.
 # When upstream changes RAPIDSNARK_VERSION, release the fork for that version first, then update this.
-LOGOS_RAPIDSNARK_SUFFIX=logos.1-rc.5
+LOGOS_RAPIDSNARK_SUFFIX=logos.1-rc.6
 LOGOS_RAPIDSNARK_VERSION=$RAPIDSNARK_VERSION-$LOGOS_RAPIDSNARK_SUFFIX
 if ! echo "$LOGOS_RAPIDSNARK_VERSION" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+-logos\.[0-9]+(-rc\.[0-9]+)?'; then
     echo "Malformed LOGOS_RAPIDSNARK_VERSION: $LOGOS_RAPIDSNARK_VERSION"
