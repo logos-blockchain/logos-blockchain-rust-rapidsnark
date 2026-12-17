@@ -424,6 +424,48 @@ mod tests {
     }
 
     #[test]
+    fn prove_with_retries_with_the_requested_sizes() {
+        let mut calls = 0;
+        let result = prove_with(4, |proof, proof_len, public, public_len, error| {
+            calls += 1;
+            if calls == 1 {
+                assert_eq!(public.len(), 5);
+                error[..5].copy_from_slice(b"short");
+                *proof_len = 2000;
+                *public_len = 1000;
+                return PROVER_ERROR_SHORT_BUFFER;
+            }
+            assert_eq!((proof.len(), *proof_len), (2001, 2001));
+            assert_eq!((public.len(), *public_len), (1001, 1001));
+            assert!(error.iter().all(|byte| *byte == 0));
+            proof[..2].copy_from_slice(b"{}");
+            *proof_len = 2;
+            public[..6].copy_from_slice(b"[\"33\"]");
+            *public_len = 6;
+            PROVER_OK
+        })
+        .unwrap();
+
+        assert_eq!(calls, 2);
+        assert_eq!(result.proof, "{}");
+        assert_eq!(result.public_signals, "[\"33\"]");
+    }
+
+    #[test]
+    fn prove_with_retries_only_once() {
+        let mut calls = 0;
+        let result = prove_with(4, |_, _, _, _, error| {
+            calls += 1;
+            error[..5].copy_from_slice(b"short");
+            PROVER_ERROR_SHORT_BUFFER
+        });
+
+        assert_eq!(calls, 2);
+        let error = result.err().unwrap().to_string();
+        assert_eq!(error, "Proof generation failed: short");
+    }
+
+    #[test]
     fn buffer_len_with_null_rejects_overflow() {
         assert_eq!(buffer_len_with_null(4, "proof").unwrap(), 5);
         assert!(buffer_len_with_null(c_ulonglong::MAX, "proof").is_err());
