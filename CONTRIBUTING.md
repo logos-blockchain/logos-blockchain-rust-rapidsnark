@@ -78,12 +78,18 @@ If an upstream sync changes `RAPIDSNARK_VERSION`, the fork needs a release for t
 Tags are `v<x.y.z>-logos.<n>` on `logos/v<x.y.z>`, e.g. `v0.1.4-logos.1` on `logos/v0.1.4`.
 Release candidates add `-rc.<n>`.
 
-Tag the branch's last commit and push the tag:
+1. Check that CI passed on the branch's last commit (requires `gh`):
 
-```bash
-git fetch origin
-git tag -s -m v0.1.4-logos.1 v0.1.4-logos.1 origin/logos/v0.1.4
-git push origin v0.1.4-logos.1
-```
+   ```bash
+   git fetch origin
+   gh run list --workflow build-and-test.yml --commit "$(git rev-parse origin/logos/v0.1.4)"
+   ```
+
+2. Tag that commit and push the tag:
+
+   ```bash
+   git tag -s v0.1.4-logos.1 origin/logos/v0.1.4 -m "Release v0.1.4-logos.1"
+   git push origin v0.1.4-logos.1
+   ```
 
 Push one tag at a time. `git push --tags` also pushes upstream's tags.
