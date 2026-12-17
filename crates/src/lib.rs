@@ -214,6 +214,22 @@ fn public_size_with(query: impl FnOnce(&mut c_ulonglong, &mut [u8]) -> i32) -> R
     Ok(public_size)
 }
 
+/// Checks that the public signals size is not larger than the zkey size.
+///
+/// Call this before allocating the buffer: a huge allocation could abort the process.
+///
+/// # Errors
+///
+/// Returns an error if `public_size` is larger than `zkey_size`: the zkey is corrupt.
+fn check_public_size(public_size: c_ulonglong, zkey_size: c_ulonglong) -> Result<()> {
+    if public_size > zkey_size {
+        return Err(anyhow::anyhow!(
+            "Invalid zkey: its public signals need {public_size} bytes, but the zkey has only {zkey_size}"
+        ));
+    }
+    Ok(())
+}
+
 /// Runs a rapidsnark prover through `prove`, with buffers sized for a proof and
 /// for `public_size` bytes of public signals. If rapidsnark reports that they are
 /// too small, grows them to the sizes it asks for and runs it once more.
@@ -278,24 +294,25 @@ pub fn groth16_prover_zkey_file_wrapper(
     zkey_path: &str,
     wtns_buffer: Vec<u8>,
 ) -> Result<ProofResult> {
-    let zkey_path = c_string("zkey path", zkey_path)?;
+    let zkey_path_cstr = c_string("zkey path", zkey_path)?;
     let wtns = wtns_buffer.as_ptr() as *const c_void;
     let wtns_size = wtns_buffer.len() as c_ulonglong;
 
     let public_size = public_size_with(|size, error| unsafe {
         groth16_public_size_for_zkey_file(
-            zkey_path.as_ptr(),
+            zkey_path_cstr.as_ptr(),
             size,
             error.as_mut_ptr() as *mut c_char,
             error.len() as c_ulonglong,
         )
     })?;
+    check_public_size(public_size, std::fs::metadata(zkey_path)?.len())?;
 
     prove_with(
         public_size,
         |proof, proof_len, public, public_len, error| unsafe {
             groth16_prover_zkey_file(
-                zkey_path.as_ptr(),
+                zkey_path_cstr.as_ptr(),
                 wtns,
                 wtns_size,
                 proof.as_mut_ptr() as *mut c_char,
@@ -328,6 +345,7 @@ pub fn groth16_prover_zkey_buffer_wrapper(
             error.len() as c_ulonglong,
         )
     })?;
+    check_public_size(public_size, zkey_size)?;
 
     prove_with(
         public_size,
@@ -393,6 +411,58 @@ mod tests {
         assert_eq!(c_string("proof", "{}").unwrap().as_bytes(), b"{}");
         let error = c_string("proof", "{\0}").unwrap_err().to_string();
         assert_eq!(error, "proof contains a NUL byte");
+    }
+
+    #[test]
+    fn check_public_size_rejects_size_past_zkey() {
+        assert!(check_public_size(168, 168).is_ok());
+        let error = check_public_size(169, 168).unwrap_err().to_string();
+        assert_eq!(
+            error,
+            "Invalid zkey: its public signals need 169 bytes, but the zkey has only 168"
+        );
+    }
+
+    #[test]
+    fn prove_with_retries_with_the_requested_sizes() {
+        let mut calls = 0;
+        let result = prove_with(4, |proof, proof_len, public, public_len, error| {
+            calls += 1;
+            if calls == 1 {
+                assert_eq!(public.len(), 5);
+                error[..5].copy_from_slice(b"short");
+                *proof_len = 2000;
+                *public_len = 1000;
+                return PROVER_ERROR_SHORT_BUFFER;
+            }
+            assert_eq!((proof.len(), *proof_len), (2001, 2001));
+            assert_eq!((public.len(), *public_len), (1001, 1001));
+            assert!(error.iter().all(|byte| *byte == 0));
+            proof[..2].copy_from_slice(b"{}");
+            *proof_len = 2;
+            public[..6].copy_from_slice(b"[\"33\"]");
+            *public_len = 6;
+            PROVER_OK
+        })
+        .unwrap();
+
+        assert_eq!(calls, 2);
+        assert_eq!(result.proof, "{}");
+        assert_eq!(result.public_signals, "[\"33\"]");
+    }
+
+    #[test]
+    fn prove_with_retries_only_once() {
+        let mut calls = 0;
+        let result = prove_with(4, |_, _, _, _, error| {
+            calls += 1;
+            error[..5].copy_from_slice(b"short");
+            PROVER_ERROR_SHORT_BUFFER
+        });
+
+        assert_eq!(calls, 2);
+        let error = result.err().unwrap().to_string();
+        assert_eq!(error, "Proof generation failed: short");
     }
 
     #[test]
