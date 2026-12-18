@@ -135,7 +135,6 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "num-bigint",
- "num-traits",
  "rust-rapidsnark",
  "rust-witness",
 ]

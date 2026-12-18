@@ -32,14 +32,14 @@ This repository is a fork of [zkmopro/rust-rapidsnark](https://github.com/zkmopr
 git remote add upstream https://github.com/zkmopro/rust-rapidsnark.git
 ```
 
--   `origin`: this repository.
--   `upstream`: zkmopro/rust-rapidsnark.
+- `origin`: this repository.
+- `upstream`: zkmopro/rust-rapidsnark.
 
 ### Branches
 
--   `logos/v<x.y.z>`: our changes on top of upstream's `v<x.y.z>` tag, one branch per upstream version.
+- `logos/v<x.y.z>`: our changes on top of upstream's `v<x.y.z>` tag, one branch per upstream version.
     The newest one is the default branch, and all work targets it.
--   `zkmopro/main`: an exact copy of upstream's `main`. Only ever fast-forwarded, never committed to.
+- `zkmopro/main`: an exact copy of upstream's `main`. Only ever fast-forwarded, never committed to.
 
 `logos/*` branches are never rewritten, so their tags stay in their history.
 PRs are squash-merged, so each one is a single commit that is easy to rebase onto a new upstream version.
@@ -67,8 +67,9 @@ PRs are squash-merged, so each one is a single commit that is easy to rebase ont
 
 ## Rapidsnark
 
-Static desktop builds link the libraries from the [Logos rapidsnark fork](https://github.com/logos-blockchain/logos-blockchain-rapidsnark)'s releases,
-which add the platforms and build options that iden3's releases lack.
+Static desktop builds link the libraries from the releases of the
+[Logos rapidsnark fork](https://github.com/logos-blockchain/logos-blockchain-rapidsnark).
+They add the platforms and build options that iden3's releases lack.
 For details, see its `README.md` and `CONTRIBUTING.md` on the `logos/<RAPIDSNARK_VERSION>` branch.
 
 `crates/download_rapidsnark.sh` pins the version in two lines:
