@@ -76,6 +76,18 @@ jobs:
                       echo "::error::logos-nix is at $ours in flake.lock, but $tag uses $theirs."
                       exit 1
                   fi
+
+    cargo-hack:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+              with:
+                  persist-credentials: false
+            - uses: taiki-e/install-action@13608cbb45b01feb47ef444ab1a42dc41ad56f1a # v2.79.11
+              with:
+                  tool: cargo-hack@0.6.36
+            - name: Check feature combinations
+              run: ./hooks/cargo_hack.sh
     build-ios:
         # Disabled: Logos doesn't ship mobile.
         if: false
