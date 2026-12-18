@@ -1,0 +1,27 @@
+# Config file reference can be found at https://embarkstudios.github.io/cargo-deny/checks/cfg.html.
+
+[graph]
+all-features        = true
+exclude-dev         = true
+no-default-features = true
+
+[advisories]
+ignore = [
+  { id = "RUSTSEC-2024-0436", reason = "Unmaintained paste, only in the tests crate, through rust-witness." },
+  { id = "RUSTSEC-2026-0190", reason = "Unsound anyhow::Error::downcast_mut, which this repo never calls." },
+]
+unused-ignored-advisory = "deny"
+yanked = "deny"
+
+[bans]
+allow-wildcard-paths = false
+multiple-versions    = "allow"
+
+[licenses]
+allow                  = ["Apache-2.0", "MIT"]
+private                = { ignore = false }
+unused-allowed-license = "deny"
+
+[sources]
+unknown-git      = "deny"
+unknown-registry = "deny"

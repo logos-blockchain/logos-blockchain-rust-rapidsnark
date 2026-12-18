@@ -1,5 +1,27 @@
 # Contributing
 
+## Pre-commit
+
+[pre-commit](https://pre-commit.com/) runs most of the lints that CI runs.
+It's optional, but it's the easiest way to catch issues before you push.
+
+To install the hooks, run:
+
+```bash
+pre-commit install
+```
+
+They then run on every commit. To run them on all files, run:
+
+```bash
+pre-commit run --all-files
+```
+
+`taplo`, `cargo-deny` and `cargo-machete` are pinned in two places that must stay in sync:
+
+- `.pre-commit-config.yaml` (hook `rev`), except `taplo`, which is pinned in `hooks/taplo.sh` (`VERSION`).
+- `.github/workflows/lint.yml` (`cargo install --version`).
+
 ## Fork maintenance
 
 This repository is a fork of [zkmopro/rust-rapidsnark](https://github.com/zkmopro/rust-rapidsnark).
