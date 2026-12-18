@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks that each crate compiles with every combination of its features. Extra args go to cargo hack.
+# Runs Clippy on every combination of each crate's features, like the node's hook. Extra args go to cargo hack.
 # Pass --install to only install the pinned cargo-hack version.
 set -euo pipefail
 
@@ -18,9 +18,9 @@ if [[ "$current" != "cargo-hack $VERSION" ]]; then
   exit 1
 fi
 
-export RUSTFLAGS="-D warnings"
-exec cargo hack check \
+CARGO_BUILD_WARNINGS="deny" exec cargo hack clippy \
   --workspace \
   --feature-powerset \
+  --all-targets \
   --keep-going \
   "$@"
