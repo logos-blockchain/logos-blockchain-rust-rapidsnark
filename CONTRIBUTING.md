@@ -97,6 +97,9 @@ Or do it manually:
 2. Set `LOGOS_RAPIDSNARK_SUFFIX` in `crates/download_rapidsnark.sh`.
 3. Replace the archive names and hashes in `crates/SHA256SUMS` with the release's.
 
+CI checks that the archive names in `crates/SHA256SUMS` and the `logos-nix` in `flake.lock` match the pinned tag.
+The build checks the hashes when it downloads the archives.
+
 If an upstream sync changes `RAPIDSNARK_VERSION`, the fork needs a release for that version first.
 
 ## Releasing
