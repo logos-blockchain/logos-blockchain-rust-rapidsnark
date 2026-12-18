@@ -1,0 +1,10 @@
+# rust-witness never frees the memory of the witness calculators it instantiates.
+# It is test-only code, not rust-rapidsnark's.
+{
+   rust-witness-w2c2-memory
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:calloc
+   fun:wasmMemoryAllocate
+   ...
+}
