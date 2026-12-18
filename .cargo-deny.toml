@@ -8,7 +8,6 @@ no-default-features = true
 [advisories]
 ignore = [
   { id = "RUSTSEC-2024-0436", reason = "Unmaintained paste, only in the tests crate, through rust-witness." },
-  { id = "RUSTSEC-2026-0190", reason = "Unsound anyhow::Error::downcast_mut, which this repo never calls." },
 ]
 unused-ignored-advisory = "deny"
 yanked = "deny"
