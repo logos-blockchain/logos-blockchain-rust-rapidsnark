@@ -110,6 +110,16 @@ If an upstream sync changes `RAPIDSNARK_VERSION`, the fork needs a release for t
 Tags are `v<x.y.z>-logos.<n>` on `logos/v<x.y.z>`.
 Release candidates add `-rc.<n>`.
 
+Release tags are immutable: they can't be moved or deleted.
+To fix a bad release, tag the next version.
+
+### Requirements
+
+- [GitHub CLI](https://cli.github.com)
+- Write access to this repository
+- [Signing key](https://docs.github.com/en/authentication/managing-commit-signature-verification) added to your GitHub
+  account
+
 In the commands below, replace:
 
 - `<version>` with the tag, e.g. `v1.2.3-logos.1`.
