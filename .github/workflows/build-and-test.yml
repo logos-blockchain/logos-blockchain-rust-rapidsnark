@@ -150,8 +150,7 @@ jobs:
             - name: Install Valgrind
               run: sudo apt-get update -y && sudo apt-get install -y valgrind
             # The deadlock test's timeout runs out under Valgrind, which is too slow for it.
-            - name: Run tests
-              run: cargo test -- --skip concurrent_proving_does_not_deadlock
+            # Only the static build: it links the Logos fork's libraries. The shared library is iden3's.
             - name: Run tests (static rapidsnark)
               run: cargo test --features rust-rapidsnark/static-rapidsnark -- --skip concurrent_proving_does_not_deadlock
     test-linux-arm64:
