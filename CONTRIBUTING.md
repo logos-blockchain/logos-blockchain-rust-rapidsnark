@@ -75,21 +75,32 @@ If an upstream sync changes `RAPIDSNARK_VERSION`, the fork needs a release for t
 
 ## Releasing
 
-Tags are `v<x.y.z>-logos.<n>` on `logos/v<x.y.z>`, e.g. `v0.1.4-logos.1` on `logos/v0.1.4`.
+Tags are `v<x.y.z>-logos.<n>` on `logos/v<x.y.z>`.
 Release candidates add `-rc.<n>`.
+
+In the commands below, replace:
+
+- `<version>` with the tag, e.g. `v1.2.3-logos.1`.
+- `<branch>` with the release branch, e.g. `logos/v1.2.3`.
 
 1. Check that CI passed on the branch's last commit (requires `gh`):
 
    ```bash
    git fetch origin
-   gh run list --workflow build-and-test.yml --commit "$(git rev-parse origin/logos/v0.1.4)"
+   COMMIT=$(git rev-parse origin/<branch>)
+   gh run list --workflow build-and-test.yml --commit "$COMMIT" --event push --json conclusion -q '.[0].conclusion'
    ```
+
+   It prints `success` if CI passed.
+
+   > [!NOTE]
+   > Run step 2 in the same shell, so it tags the `COMMIT` that CI checked.
 
 2. Tag that commit and push the tag:
 
    ```bash
-   git tag -s v0.1.4-logos.1 origin/logos/v0.1.4 -m "Release v0.1.4-logos.1"
-   git push origin v0.1.4-logos.1
+   git tag -s -m "Logos Blockchain Rust Rapidsnark <version>" <version> "$COMMIT"
+   git push origin <version>
    ```
 
 Push one tag at a time. `git push --tags` also pushes upstream's tags.
