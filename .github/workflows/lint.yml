@@ -10,9 +10,9 @@ permissions:
     contents: read
 
 jobs:
-    # rustfmt and clippy run in build-and-test.yml.
-    lint:
-        name: Lint
+    # rustfmt and clippy run in build-and-test.yml, whose upstream `lint` job checks formatting.
+    extra-lints:
+        name: Extra Lints
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
