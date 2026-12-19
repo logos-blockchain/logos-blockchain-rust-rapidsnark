@@ -17,10 +17,10 @@ They then run on every commit. To run them on all files, run:
 pre-commit run --all-files
 ```
 
-`taplo`, `cargo-deny` and `cargo-machete` are pinned in two places that must stay in sync:
+`taplo`, `cargo-deny`, `cargo-machete`, `markdownlint-cli` and `zizmor` are pinned in two places that must stay in sync:
 
 - `.pre-commit-config.yaml` (hook `rev`), except `taplo`, which is pinned in `hooks/taplo.sh` (`VERSION`).
-- `.github/workflows/lint.yml` (`cargo install --version`).
+- `.github/workflows/lint.yml`.
 
 ## Fork maintenance
 

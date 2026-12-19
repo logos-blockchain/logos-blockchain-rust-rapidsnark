@@ -8,7 +8,7 @@ repos:
           - id: clippy
             args: ["--all", "--all-targets", "--all-features", "--", "-D", "warnings"]
     - repo: https://github.com/EmbarkStudios/cargo-deny
-      rev: cfe589ec21d70996a3e44d76a8e2b9369f7e0a2f # v0.19.4
+      rev: cfe589ec21d70996a3e44d76a8e2b9369f7e0a2f # 0.19.4
       hooks:
           - id: cargo-deny
             args:
@@ -32,6 +32,10 @@ repos:
             args: ["-f"]
             # Upstream's, so left as they are to keep upstream syncs clean.
             exclude: ^(crates/)?README\.md$
+    - repo: https://github.com/zizmorcore/zizmor-pre-commit
+      rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8 # v1.33.1
+      hooks:
+          - id: zizmor
     - repo: local
       hooks:
           # Taplo runs through a local script instead of `ComPWA/taplo-pre-commit` because that hook installs an outdated
