@@ -1,10 +1,10 @@
 [package]
-name = "rust-rapidsnark"
-version = "0.1.4"
-edition = "2021"
-license = "MIT OR Apache-2.0"
-repository = "https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark"
 description = "Rust wrapper for the Rapidsnark proof system"
+edition     = "2021"
+license     = "MIT OR Apache-2.0"
+name        = "rust-rapidsnark"
+repository  = "https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark"
+version     = "0.1.4"
 
 [lib]
 
@@ -13,10 +13,10 @@ description = "Rust wrapper for the Rapidsnark proof system"
 static-rapidsnark = []
 
 [dependencies]
-anyhow = "1.0.95"
+anyhow     = "1.0.95"
 num-bigint = "0.4.6"
 num-traits = "0.2.19"
 
 [build-dependencies]
-cc = "1.0"
+cc          = "1.0"
 chkstk_stub = "0.1"
