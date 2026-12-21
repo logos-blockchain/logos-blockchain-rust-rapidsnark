@@ -8,6 +8,7 @@ no-default-features = true
 [advisories]
 ignore                  = [{ id = "RUSTSEC-2024-0436", reason = "Unmaintained paste, only in the tests crate, through rust-witness." }]
 unmaintained            = "all"
+unsound                 = "all"
 unused-ignored-advisory = "deny"
 yanked                  = "deny"
 
