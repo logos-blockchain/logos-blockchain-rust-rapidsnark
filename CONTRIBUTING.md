@@ -120,6 +120,8 @@ To fix a bad release, tag the next version.
 - [Signing key](https://docs.github.com/en/authentication/managing-commit-signature-verification) added to your GitHub
   account
 
+### Release Steps
+
 In the commands below, replace:
 
 - `<version>` with the tag, e.g. `v1.2.3-logos.1`.
@@ -130,7 +132,8 @@ In the commands below, replace:
    ```bash
    git fetch origin
    COMMIT=$(git rev-parse origin/<branch>)
-   gh run list --workflow build-and-test.yml --commit "$COMMIT" --event push --json conclusion -q '.[0].conclusion'
+   gh run list --repo logos-blockchain/logos-blockchain-rust-rapidsnark --workflow build-and-test.yml \
+     --commit "$COMMIT" --event push --json conclusion -q '.[0].conclusion'
    ```
 
    It prints `success` if CI passed.
