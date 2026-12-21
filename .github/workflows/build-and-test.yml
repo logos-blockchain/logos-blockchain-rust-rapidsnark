@@ -37,6 +37,45 @@ jobs:
 
             - name: Check formatting
               run: cargo fmt --all -- --check
+    # Checks that everything pinning the Logos rapidsnark release agrees on it. See CONTRIBUTING.md § Rapidsnark.
+    rapidsnark-pin:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Check SHA256SUMS matches the pinned tag
+              run: |
+                  script=crates/download_rapidsnark.sh
+                  tag=$(sed -n 's/^RAPIDSNARK_VERSION=//p' "$script")-$(sed -n 's/^LOGOS_RAPIDSNARK_SUFFIX=//p' "$script")
+                  echo "Pinned tag: $tag"
+                  if [ ! -s crates/SHA256SUMS ]; then
+                      echo "::error::crates/SHA256SUMS is empty. Run scripts/update_rapidsnark.sh $tag."
+                      exit 1
+                  fi
+                  failed=false
+                  while read -r _ archive; do
+                      case "$archive" in
+                          rapidsnark-*-"$tag".tar.gz) ;;
+                          *)
+                              echo "::error::crates/SHA256SUMS has $archive, which isn't from $tag. Run scripts/update_rapidsnark.sh $tag."
+                              failed=true
+                              ;;
+                      esac
+                  done < crates/SHA256SUMS
+                  "$failed" && exit 1 || true
+            # The Windows libraries must be linked with the MinGW that built them.
+            - name: Check logos-nix matches the pinned release
+              run: |
+                  script=crates/download_rapidsnark.sh
+                  tag=$(sed -n 's/^RAPIDSNARK_VERSION=//p' "$script")-$(sed -n 's/^LOGOS_RAPIDSNARK_SUFFIX=//p' "$script")
+                  ours=$(jq -er '.nodes["logos-nix"].locked.rev' flake.lock)
+                  theirs=$(curl -fsSL "https://raw.githubusercontent.com/logos-blockchain/logos-blockchain-rapidsnark/$tag/flake.lock" |
+                      jq -er '.nodes["logos-nix"].locked.rev')
+                  if [ "$ours" != "$theirs" ]; then
+                      echo "::error::logos-nix is at $ours in flake.lock, but $tag uses $theirs."
+                      exit 1
+                  fi
     build-ios:
         # Disabled: Logos doesn't ship mobile.
         if: false
