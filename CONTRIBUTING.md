@@ -22,6 +22,9 @@ pre-commit run --all-files
 - `.pre-commit-config.yaml` (hook `rev`), except `taplo`, which is pinned in `hooks/taplo.sh` (`VERSION`).
 - `.github/workflows/lint.yml`.
 
+`cargo-hack` is pinned in `hooks/cargo_hack.sh` (`VERSION`) and `.github/workflows/build-and-test.yml` (`tool`).
+Keep them in sync.
+
 ## Fork maintenance
 
 This repository is a fork of [zkmopro/rust-rapidsnark](https://github.com/zkmopro/rust-rapidsnark).
