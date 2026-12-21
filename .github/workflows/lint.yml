@@ -11,8 +11,8 @@ permissions:
 
 jobs:
     # rustfmt and clippy run in build-and-test.yml, whose upstream `lint` job checks formatting.
-    extra-lints:
-        name: Extra Lints
+    logos-lints:
+        name: Logos Lints
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
