@@ -1,3 +1,4 @@
 [toolchain]
-channel = "1.99.0"
+# Keep this version in sync with the Logos Blockchain node's `rust-toolchain.toml`. No other file in this repo pins it.
+channel = "1.100.0"
 components = ["clippy", "rustfmt"]
