@@ -30,8 +30,6 @@ repos:
       hooks:
           - id: markdownlint
             args: ["-f"]
-            # Upstream's, so left as they are to keep upstream syncs clean.
-            exclude: ^(crates/)?README\.md$
     - repo: https://github.com/zizmorcore/zizmor-pre-commit
       rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8 # v1.33.1
       hooks:
